@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MarketZero 🛍️</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  :root {
+    --bg: #080810;
+    --surface: #10101e;
+    --border: #1c1c30;
+    --accent: #6d28d9;
+    --accent2: #a855f7;
+    --text: #f0f0ff;
+    --muted: #666680;
+    --success: #34d399;
+    --error: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+  h1,h2,h3 { font-family: 'Syne', sans-serif; }
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 900; font-size: 20px; background: linear-gradient(135deg, #a855f7, #6d28d9); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .nav-btn { background: var(--accent); color: #fff; border: none; padding: 9px 16px; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 13px; cursor: pointer; }
+  .nav-btn.outline { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+  .page { display: none; }
+  .page.active { display: block; }
+  .hero { padding: 60px 20px 40px; text-align: center; }
+  .hero h1 { font-size: clamp(32px, 8vw, 56px); font-weight: 900; line-height: 1.1; }
+  .hero h1 span { background: linear-gradient(135deg, #a855f7, #6d28d9); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { color: var(--muted); margin-top: 12px; font-size: 16px; }
+  .hero-cta { display: inline-block; margin-top: 28px; background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff; padding: 16px 36px; border-radius: 50px; font-weight: 700; font-size: 16px; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .section { padding: 20px; max-width: 900px; margin: 0 auto; }
+  .section-title { font-size: 22px; font-weight: 800; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .card-img { height: 140px; background: #1a1a2e; display: flex; align-items: center; justify-content: center; font-size: 50px; }
+  .card-img img { width: 100%; height: 100%; object-fit: cover; }
+  .card-body { padding: 12px; }
+  .card-name { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .card-price { color: var(--accent2); font-weight: 800; font-size: 18px; margin-bottom: 10px; }
+  .buy-btn { width: 100%; background: var(--accent); color: #fff; border: none; padding: 10px; border-radius: 9px; font-weight: 700; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .form-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 36px 28px; width: 100%; max-width: 420px; }
+  .form-card h1 { font-size: 24px; font-weight: 900; margin-bottom: 6px; }
+  .form-card p { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  input, textarea { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 13px 16px; border-radius: 12px; font-size: 15px; font-family: 'DM Sans', sans-serif; outline: none; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { height: 80px; resize: vertical; }
+  .submit-btn { width: 100%; background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff; border: none; padding: 16px; border-radius: 12px; font-weight: 800; font-size: 16px; cursor: pointer; font-family: 'Syne', sans-serif; margin-top: 6px; }
+  .msg { padding: 12px 16px; border-radius: 10px; font-size: 14px; margin-bottom: 12px; }
+  .msg.success { background: #052e1c; color: var(--success); border: 1px solid #065f46; }
+  .msg.error { background: #2d0a0a; color: var(--error); border: 1px solid #7f1d1d; }
+  .toggle-link { text-align: center; color: var(--muted); font-size: 14px; margin-top: 16px; }
+  .toggle-link span { color: var(--accent2); cursor: pointer; font-weight: 600; }
+  .back-link { color: var(--muted); font-size: 13px; cursor: pointer; display: inline-block; margin-bottom: 20px; }
+  .empty { text-align: center; padding: 60px 20px; color: var(--muted); grid-column: 1/-1; }
+  .empty span { font-size: 48px; display: block; margin-bottom: 12px; }
+  .user-badge { background: #1a0a2e; color: var(--accent2); padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .nav-right { display: flex; gap: 8px; align-items: center; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🛍️ MarketZero</div>
+  <div class="nav-right" id="nav-actions">
+    <button class="nav-btn" onclick="goPage('login')">Entrar</button>
+  </div>
+</nav>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <h1>Compre e venda<br/><span>sem complicação</span></h1>
+    <p>O marketplace feito do zero, pra crescer com você.</p>
+    <button class="hero-cta" id="hero-btn" onclick="goPage('login')">Virar Vendedor Grátis →</button>
+  </div>
+  <div class="section">
+    <div class="section-title">🔥 Produtos à venda</div>
+    <div id="products-grid" class="grid">
+      <div class="empty"><span>⏳</span>Carregando...</div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="page" id="page-login">
+  <div class="form-page">
+    <div class="form-card">
+      <div class="back-link" onclick="goPage('home')">← Voltar à loja</div>
+      <h1 id="auth-title">Criar conta</h1>
+      <p id="auth-sub">Grátis. Sem cartão. Começa agora.</p>
+      <div id="auth-msg"></div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="auth-email" placeholder="seu@email.com"/>
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="auth-pass" placeholder="••••••••"/>
+      </div>
+      <button class="submit-btn" id="auth-btn" onclick="handleAuth()">Criar Conta Grátis</button>
+      <div class="toggle-link">
+        Já tem conta? <span onclick="toggleMode()">Entrar</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PRODUCT -->
+<div class="page" id="page-add">
+  <div class="form-page">
+    <div class="form-card">
+      <div class="back-link" onclick="goPage('home')">← Voltar à loja</div>
+      <h1>📦 Novo Produto</h1>
+      <p>Adicione um produto ao marketplace</p>
+      <div id="add-msg"></div>
+      <div class="field">
+        <label>Nome do Produto *</label>
+        <input type="text" id="prod-name" placeholder="Ex: Tênis Nike Air Max"/>
+      </div>
+      <div class="field">
+        <label>Preço (R$) *</label>
+        <input type="number" id="prod-price" placeholder="99.90" step="0.01"/>
+      </div>
+      <div class="field">
+        <label>URL da Imagem (opcional)</label>
+        <input type="url" id="prod-img" placeholder="https://..."/>
+      </div>
+      <div class="field">
+        <label>Descrição (opcional)</label>
+        <textarea id="prod-desc" placeholder="Descreva o produto..."></textarea>
+      </div>
+      <button class="submit-btn" onclick="addProduct()">Salvar Produto</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var SUPABASE_URL = "https://ekxnvysuaamwcwqvplbv.supabase.co";
+var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVreG52eXN1YWFtd2N3cXZwbGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIzNjA3NjgsImV4cCI6MjA4NzkzNjc2OH0.ykqD8orbp8AXaGCka4apuZNDZw3enpT3aKnZ8mk--GY";
+
+var dbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+var currentUser = null;
+var isLoginMode = false;
+
+function renderProducts(products) {
+  var grid = document.getElementById("products-grid");
+  if (!products || products.length === 0) {
+    grid.innerHTML = '<div class="empty"><span>🏪</span>Nenhum produto ainda.<br/>Seja o primeiro vendedor!</div>';
+    return;
+  }
+  var html = "";
+  for (var i = 0; i < products.length; i++) {
+    var p = products[i];
+    var imgHtml = p.image
+      ? '<img src="' + p.image + '" alt="' + p.name + '" onerror="this.parentNode.innerHTML=\'📦\'"/>'
+      : "📦";
+    html += '<div class="card">'
+      + '<div class="card-img">' + imgHtml + '</div>'
+      + '<div class="card-body">'
+      + '<div class="card-name">' + p.name + '</div>'
+      + '<div class="card-price">R$ ' + parseFloat(p.price).toFixed(2) + '</div>'
+      + '<button class="buy-btn" onclick="buyProduct(\'' + p.name.replace(/'/g,"") + '\')">Comprar</button>'
+      + '</div></div>';
+  }
+  grid.innerHTML = html;
+}
+
+async function loadProducts() {
+  var result = await dbClient.from("products").select("*").order("created_at", { ascending: false });
+  renderProducts(result.data || []);
+}
+
+function goPage(page) {
+  var pages = document.querySelectorAll(".page");
+  for (var i = 0; i < pages.length; i++) pages[i].classList.remove("active");
+  document.getElementById("page-" + page).classList.add("active");
+  window.scrollTo(0, 0);
+}
+
+function toggleMode() {
+  isLoginMode = !isLoginMode;
+  document.getElementById("auth-title").textContent = isLoginMode ? "Entrar na conta" : "Criar conta";
+  document.getElementById("auth-sub").textContent = isLoginMode ? "Bem-vindo de volta!" : "Grátis. Sem cartão. Começa agora.";
+  document.getElementById("auth-btn").textContent = isLoginMode ? "Entrar" : "Criar Conta Grátis";
+  document.querySelector(".toggle-link").innerHTML = isLoginMode
+    ? 'Não tem conta? <span onclick="toggleMode()">Cadastrar</span>'
+    : 'Já tem conta? <span onclick="toggleMode()">Entrar</span>';
+  document.getElementById("auth-msg").innerHTML = "";
+}
+
+function showMsg(id, text, type) {
+  document.getElementById(id).innerHTML = '<div class="msg ' + type + '">' + text + '</div>';
+}
+
+async function handleAuth() {
+  var email = document.getElementById("auth-email").value.trim();
+  var password = document.getElementById("auth-pass").value;
+  if (!email || !password) { showMsg("auth-msg", "❌ Preencha email e senha!", "error"); return; }
+
+  var result;
+  if (isLoginMode) {
+    result = await dbClient.auth.signInWithPassword({ email: email, password: password });
+  } else {
+    result = await dbClient.auth.signUp({ email: email, password: password });
+  }
+
+  if (result.error) {
+    showMsg("auth-msg", "❌ " + result.error.message, "error");
+  } else {
+    if (!isLoginMode) {
+      showMsg("auth-msg", "✅ Conta criada! Verifique seu email para confirmar.", "success");
+    } else {
+      currentUser = result.data.user;
+      updateNav();
+      goPage("home");
+    }
+  }
+}
+
+async function addProduct() {
+  var name = document.getElementById("prod-name").value.trim();
+  var price = document.getElementById("prod-price").value;
+  var image = document.getElementById("prod-img").value.trim();
+  var description = document.getElementById("prod-desc").value.trim();
+
+  if (!name || !price) { showMsg("add-msg", "❌ Nome e preço são obrigatórios!", "error"); return; }
+
+  var userResult = await dbClient.auth.getUser();
+  var user = userResult.data.user;
+  if (!user) { showMsg("add-msg", "❌ Você precisa estar logado!", "error"); goPage("login"); return; }
+
+  var result = await dbClient.from("products").insert({
+    name: name, price: parseFloat(price),
+    image: image || null,
+    description: description || null,
+    seller_id: user.id
+  });
+
+  if (result.error) {
+    showMsg("add-msg", "❌ " + result.error.message, "error");
+  } else {
+    showMsg("add-msg", "✅ Produto adicionado com sucesso!", "success");
+    document.getElementById("prod-name").value = "";
+    document.getElementById("prod-price").value = "";
+    document.getElementById("prod-img").value = "";
+    document.getElementById("prod-desc").value = "";
+    loadProducts();
+  }
+}
+
+function buyProduct(name) {
+  alert("🛒 \"" + name + "\" selecionado!\n\nPagamento PIX em breve! 🚀");
+}
+
+function updateNav() {
+  var nav = document.getElementById("nav-actions");
+  var heroBtn = document.getElementById("hero-btn");
+  if (currentUser) {
+    var nome = currentUser.email.split("@")[0];
+    nav.innerHTML = '<span class="user-badge">👤 ' + nome + '</span>'
+      + ' <button class="nav-btn" onclick="goPage(\'add\')" style="margin-left:8px">+ Produto</button>'
+      + ' <button class="nav-btn outline" onclick="doLogout()" style="margin-left:8px">Sair</button>';
+    heroBtn.textContent = "Adicionar Produto →";
+    heroBtn.onclick = function(){ goPage("add"); };
+  } else {
+    nav.innerHTML = '<button class="nav-btn" onclick="goPage(\'login\')">Entrar</button>';
+    heroBtn.textContent = "Virar Vendedor Grátis →";
+    heroBtn.onclick = function(){ goPage("login"); };
+  }
+}
+
+async function doLogout() {
+  await dbClient.auth.signOut();
+  currentUser = null;
+  updateNav();
+  goPage("home");
+}
+
+window.addEventListener("DOMContentLoaded", async function() {
+  dbClient.auth.onAuthStateChange(function(_event, session) {
+    currentUser = session ? session.user : null;
+    updateNav();
+  });
+  var userResult = await dbClient.auth.getUser();
+  currentUser = userResult.data.user;
+  updateNav();
+  loadProducts();
+});
+</script>
+</body>
+</html>
